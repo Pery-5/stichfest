@@ -1,0 +1,25 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "tables": {
+      "$code": {
+        ".read": "$code.matches(/^[0-9A-HJKMNP-TV-Z]{12}$/)",
+        "log": {
+          "$id": {
+            ".write": "$code.matches(/^[0-9A-HJKMNP-TV-Z]{12}$/) && $id.matches(/^[0-9a-z]{16,24}$/) && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['t', 'ts', 'at', 'n', 'd', 'p'])",
+            "t": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "ts": { ".validate": "newData.val() === now" },
+            "at": { ".validate": "newData.isNumber()" },
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+            "d": { ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 12" },
+            "p": { ".validate": "newData.isString() && newData.val().length <= 16000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

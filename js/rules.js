@@ -1,0 +1,91 @@
+// Das Regel-Lexikon. Einträge mit sw: true lassen sich je Tabelle an- und ausschalten.
+export const CATS = [
+  { id: "sonder", name: "Sonderpunkte", hint: "Zählen nur im normalen Spiel, nicht im Solo." },
+  { id: "bock", name: "Bockrunden", hint: "Was löst bei euch eine Bockrunde aus?" },
+  { id: "spiel", name: "Am Tisch", hint: "Zum Nachlesen, ändert nichts am Rechnen." },
+  { id: "wertung", name: "Abrechnung" },
+  { id: "grund", name: "Grundlagen" },
+];
+export const RULES = [
+  { id: "alten", cat: "sonder", sw: true, name: "Gegen die Alten", card: ["D", "c"], short: "Kontra gewinnt: 1 Punkt extra.",
+    text: "Die Kreuz-Damen heißen „die Alten“. Wer sie hat, gehört zu Re und spielt mit den stärkeren Karten. Gewinnt trotzdem Kontra, bekommt Kontra einen Punkt extra." },
+  { id: "fuchs", cat: "sonder", sw: true, name: "Fuchs gefangen", card: ["A", "d"], short: "Karo-Ass der Gegner im Stich: 1 Punkt.",
+    text: "Der Fuchs ist das Karo-Ass. Er ist Trumpf, aber ein schwacher, und bringt 11 Augen. Landet ein Fuchs der Gegenpartei in eurem Stich, gibt das einen Punkt. Es gibt zwei Füchse, also höchstens zwei Punkte." },
+  { id: "doko", cat: "sonder", sw: true, name: "Doppelkopf", card: ["10", "s"], short: "Stich mit 40 Augen oder mehr: 1 Punkt.",
+    text: "Ein Stich, der nur aus Assen und Zehnen besteht, ist mindestens 40 Augen wert und heißt selbst „Doppelkopf“. Er bringt der Partei, die ihn bekommt, einen Punkt." },
+  { id: "karlchen", cat: "sonder", sw: true, name: "Karlchen", card: ["B", "c"], short: "Kreuz-Bube holt den letzten Stich: 1 Punkt.",
+    text: "Karlchen (auch Charlie oder Karlchen Müller) ist der Kreuz-Bube. Gewinnt er den allerletzten Stich, bekommt seine Partei einen Punkt." },
+  { id: "karlfang", cat: "sonder", sw: true, name: "Karlchen gefangen", card: ["B", "c"], short: "Karlchen im letzten Stich überstochen: 1 Punkt.",
+    text: "Versucht jemand im letzten Stich sein Karlchen und die Gegenpartei sticht höher, bekommt die Gegenpartei den Punkt. Eine Hausregel, bei Turnieren gibt es sie nicht." },
+  { id: "fuchsend", cat: "sonder", sw: true, name: "Fuchs am End", card: ["A", "d"], short: "Fuchs holt den letzten Stich: 1 Punkt.",
+    text: "Gewinnt ein Fuchs, also ein Karo-Ass, den letzten Stich, gibt es dafür einen Punkt. Das ist selten und eine reine Hausregel." },
+  { id: "klabauter", cat: "sonder", sw: true, name: "Klabautermann", card: ["K", "s"], short: "Pik-Dame fängt den Pik-König der Gegner: 1 Punkt.",
+    text: "Fängt eine Pik-Dame einen Pik-König der Gegenpartei, gibt es einen Punkt. Hausregel. Manche Runden spielen sie etwas anders, also vorher kurz absprechen." },
+
+  { id: "herz", cat: "bock", sw: true, name: "Herz geht durch", card: ["A", "h"], short: "Alle vier bedienen Herz.",
+    text: "Wird Herz angespielt und alle vier legen Herz, ist „Herz durchgegangen“. Das passiert selten, weil die Herz-Zehnen Trumpf sind und nur wenige Herzkarten übrig bleiben." },
+  { id: "patt", cat: "bock", sw: true, name: "Genau 120 zu 120", card: ["10", "c"], short: "Beide Seiten haben gleich viele Augen.",
+    text: "Im ganzen Spiel stecken 240 Augen. Haben beide genau 120, gewinnt normalerweise Kontra, denn Re braucht 121. Danach folgt eine Bockrunde." },
+  { id: "bsolo", cat: "bock", sw: true, name: "Solo verloren", card: ["D", "h"], short: "Wer solo spielt, verliert.",
+    text: "Verliert jemand sein Solo, folgt eine Bockrunde. Die App erkennt das von selbst." },
+  { id: "bansage", cat: "bock", sw: true, name: "Ansage verloren", card: ["K", "h"], short: "Re oder Kontra gesagt und trotzdem verloren.",
+    text: "Hat eine Partei Re oder Kontra angesagt und verliert dann, folgt eine Bockrunde. Die App erkennt das von selbst." },
+  { id: "bnull", cat: "bock", sw: true, name: "Spiel mit 0 Punkten", card: ["9", "c"], short: "Punkte heben sich genau auf.",
+    text: "Heben sich die Punkte der Gewinner und die Sonderpunkte der Verlierer genau auf, ist das Spiel 0 wert. Danach folgt eine Bockrunde." },
+
+  { id: "neunen", cat: "spiel", sw: true, name: "Mit Neunen", card: ["9", "d"], short: "48 Karten statt 40.",
+    text: "Mit Neunen hat das Spiel 48 Karten und jeder bekommt 12. Ohne Neunen sind es 40 Karten, also 10 für jeden. Ohne Neunen wird es schärfer, weil es kaum noch wertlose Karten gibt." },
+  { id: "dulle2", cat: "spiel", sw: true, name: "Zweite Dulle sticht die erste", card: ["10", "h"], short: "Gilt, wenn beide im selben Stich liegen.",
+    text: "Die Dullen sind die beiden Herz-Zehnen, die höchsten Trümpfe. Sonst gilt bei zwei gleichen Karten immer: Die zuerst gelegte gewinnt. Mit dieser Regel ist es bei den Dullen umgekehrt." },
+  { id: "schweine", cat: "spiel", sw: true, name: "Schweinchen", card: ["A", "d"], short: "Beide Füchse auf einer Hand werden die höchsten Trümpfe.",
+    text: "Hat jemand beide Karo-Asse, kann er sie zu Schweinchen erklären. Dann stechen sie sogar die Dullen. Klärt vorher, wann man das ansagen muss: vor dem Spiel oder erst, wenn das erste gelegt wird." },
+  { id: "superschweine", cat: "spiel", sw: true, name: "Superschweinchen", card: ["9", "d"], short: "Beide Karo-Neunen stechen noch über die Schweinchen.",
+    text: "Sind Schweinchen im Spiel und jemand hat beide Karo-Neunen, werden diese zu Superschweinchen und stechen alles. Wer ohne Neunen spielt, nimmt meist die Karo-Zehnen." },
+  { id: "armut", cat: "spiel", sw: true, name: "Armut", card: ["B", "d"], short: "Höchstens drei Trümpfe: Trumpf abgeben und Partner suchen.",
+    text: "Wer höchstens drei Trümpfe hat, sagt „Armut“ und schiebt drei Karten verdeckt in die Mitte, darunter alle Trümpfe. Wer sie nimmt, wird Partner und gibt drei beliebige Karten zurück. Die beiden sind Re. Will niemand, wird neu gegeben." },
+  { id: "schmeissen", cat: "spiel", sw: true, name: "Schmeißen", card: ["9", "s"], short: "Bei sehr schlechtem Blatt wird neu gegeben.",
+    text: "Mit einem richtig schlechten Blatt darf man die Karten hinwerfen und es wird neu gegeben, zum Beispiel bei fünf oder mehr Neunen. Welche Blätter reichen, legt jede Runde selbst fest." },
+  { id: "genscher", cat: "spiel", sw: true, name: "Genscher", card: ["K", "d"], short: "Beide Karo-Könige: Partner neu aussuchen.",
+    text: "Wer beide Karo-Könige hat, darf beim Ausspielen des ersten „Genscher“ rufen und sich einen neuen Partner aussuchen. Benannt nach dem Politiker, der die Koalition wechselte. Tragt am Ende einfach ein, wer zuletzt zusammengespielt hat." },
+
+  { id: "pflicht", cat: "wertung", name: "Pflichtsolo", card: ["D", "s"], short: "Jeder muss mindestens ein Solo spielen.",
+    text: "Damit sich niemand drückt, muss jede Person mindestens ein Solo spielen, pro Abend oder insgesamt. Die Tabelle zeigt, wer noch dran ist. Ein stilles Solo zählt nicht. Nach einem Pflichtsolo gibt dieselbe Person noch einmal." },
+  { id: "bockrunde", cat: "wertung", name: "Bockrunde", card: ["B", "h"], short: "Eine Runde lang zählt alles doppelt.",
+    text: "In einer Bockrunde zählt jedes Spiel doppelt, bis alle am Tisch einmal gegeben haben. Zu viert sind das vier Spiele. Wird währenddessen noch eine Bockrunde ausgelöst, hängt die App sie hinten an." },
+  { id: "pm", cat: "wertung", name: "Plus-Minus", card: ["K", "c"], short: "Gewinner bekommen plus, Verlierer minus.",
+    text: "Bei Plus-Minus schreiben die Gewinner den Spielwert als Plus und die Verlierer als Minus auf. Alles zusammen ergibt immer null. Bei „nur Pluspunkte“ schreiben nur die Gewinner etwas auf." },
+  { id: "verdoppeln", cat: "wertung", name: "Ansagen: +2 oder doppelt", card: ["D", "c"], short: "Was Re und Kontra bringen.",
+    text: "Bei Turnieren bringen Re und Kontra je 2 Punkte extra. In vielen Familien verdoppeln sie stattdessen das ganze Spiel. Sagen beide an, zählt es dann vierfach." },
+  { id: "wert", cat: "wertung", name: "Was ein Spiel wert ist", card: ["A", "s"], short: "So zählt die App zusammen.",
+    text: "Gewonnen: 1 Punkt. Verlierer unter 90, unter 60, unter 30 oder ganz ohne Stich: je 1 Punkt mehr. Re und Kontra angesagt: je 2. Jede Absage (keine 90, keine 60, keine 30, schwarz): je 1. Dazu die Sonderpunkte. Im Solo bekommt oder zahlt die Person das Dreifache." },
+  { id: "abdeutlich", cat: "wertung", name: "Absage deutlich verfehlt", card: ["10", "d"], short: "Dafür sind die Extrapunkte da.",
+    text: "Wer sich mit einer Absage deutlich übernimmt, zahlt nach Turnierregeln drauf: Erreicht die Gegenpartei 120 Augen gegen „keine 90“, 90 gegen „keine 60“, 60 gegen „keine 30“ oder 30 gegen „schwarz“, gibt das je 1 Punkt mehr. Tragt das beim Spiel unter Extrapunkte ein." },
+
+  { id: "reko", cat: "grund", name: "Re und Kontra", card: ["D", "c"], short: "Wer mit wem spielt.",
+    text: "Wer eine Kreuz-Dame hat, ist Re. Die anderen beiden sind Kontra. Am Anfang weiß man oft nicht, wer der Partner ist. Re braucht 121 von 240 Augen, Kontra reichen 120." },
+  { id: "trumpf", cat: "grund", name: "Reihenfolge der Trümpfe", card: ["10", "h"], short: "Von der Dulle bis zur Karo-Neun.",
+    text: "Von hoch nach niedrig: Herz-Zehn (Dulle), dann die Damen in Kreuz, Pik, Herz, Karo, dann die Buben in Kreuz, Pik, Herz, Karo, dann Karo-Ass (Fuchs), Karo-Zehn, Karo-König, Karo-Neun. Alles andere ist Fehlfarbe: Ass, Zehn, König, Neun." },
+  { id: "augen", cat: "grund", name: "Was die Karten zählen", card: ["A", "c"], short: "Ass 11, Zehn 10, König 4, Dame 3, Bube 2, Neun 0.",
+    text: "Ass 11 Augen, Zehn 10, König 4, Dame 3, Bube 2, Neun 0. Jede Karte gibt es zweimal, zusammen sind das 240 Augen." },
+  { id: "ansagen", cat: "grund", name: "Ansagen und Absagen", card: ["K", "s"], short: "Bis wann man was sagen darf.",
+    text: "Re oder Kontra sagt man an, wenn man an den Sieg glaubt. Danach kann man noch „keine 90“, „keine 60“, „keine 30“ oder „schwarz“ absagen. Übliche Grenze mit Neunen: Re und Kontra mit mindestens 11 Karten auf der Hand, dann je eine Karte weniger, also 10, 9, 8 und 7. Wer eine Absage nicht schafft, verliert das Spiel." },
+  { id: "hochzeit", cat: "grund", name: "Hochzeit", card: ["D", "c"], short: "Beide Kreuz-Damen auf einer Hand.",
+    text: "Wer beide Kreuz-Damen hat, sagt „Hochzeit“ und sucht einen Partner. Meist ist das, wer den ersten fremden Stich macht, spätestens im dritten Stich. Findet sich niemand, wird es ein Solo. Wer nichts sagt, spielt ein stilles Solo." },
+  { id: "soli", cat: "grund", name: "Die Soli", card: ["D", "h"], short: "Einer gegen drei.",
+    text: "Damensolo: Nur Damen sind Trumpf. Bubensolo: Nur Buben. Fleischlos: gar kein Trumpf. Farbsolo: Statt Karo ist eine andere Farbe Trumpf, oder Karo wie sonst auch. Stilles Solo: Jemand hat beide Kreuz-Damen und verrät es nicht." },
+];
+export const rule = (id) => RULES.find((r) => r.id === id);
+export const switches = (cat) => RULES.filter((r) => r.sw && r.cat === cat);
+
+/** Spiele, die schon mit Titelbild und passender Wertung bereitstehen. */
+export const GAMES = [
+  { id: "catan", title: "Siedler von Catan", mode: "wins" },
+  { id: "azul", title: "Azul", mode: "high" },
+  { id: "wizard", title: "Wizard", mode: "high" },
+  { id: "risiko", title: "Risiko", mode: "wins" },
+];
+export const MODES = [
+  { id: "wins", name: "Siege", hint: "Jede gewonnene Partie zählt einmal." },
+  { id: "high", name: "Die meisten Punkte", hint: "Alle Punkte werden zusammengezählt." },
+  { id: "low", name: "Die wenigsten Punkte", hint: "Alle Punkte werden zusammengezählt, wenig ist gut." },
+];

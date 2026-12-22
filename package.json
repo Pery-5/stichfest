@@ -1,0 +1,1 @@
+{ "name": "stichfest", "private": true, "type": "module", "scripts": { "test": "node --test test/core.test.mjs", "start": "python3 -m http.server 8080" } }
