@@ -28,12 +28,17 @@ Ohne Schritt 3 lehnt die Datenbank alles ab. Die Adresse ist kein Geheimnis, sie
 
 In der ntfy-App den Kanal abonnieren, der in `config.js` bei `ntfyTopic` steht. Wer den Kanalnamen kennt, kann dort mitlesen und schreiben.
 
+ntfy.sh nimmt keine Nachrichten an, die direkt von einer Webseite kommen. Deshalb legt die App Vorschläge in Firebase ab, und
+GitHub Actions (`.github/workflows/vorschlaege.yml`) holt sie alle paar Minuten ab und schickt sie an ntfy, höchstens fünf auf einmal.
+GitHub schaltet das ab, wenn sich im Repository 60 Tage nichts ändert. Unter **Actions** lässt es sich mit einem Tipp wieder einschalten.
+
 ## Eltern und Freunde dazuholen
 
-In der Spielrunde oben rechts auf **Einladen** tippen und den Link verschicken oder den QR-Code zeigen.
+Eine neue Spielrunde lässt sich allein anlegen. Danach wartet sie auf die anderen: **Link verschicken** oder den QR-Code zeigen.
+Wer beitritt, sitzt sofort mit am Tisch. Leute ohne eigenes Handy trägt man dort mit Namen ein. Später geht es oben rechts über **Einladen**.
 Auf dem iPhone: Link in **Safari** öffnen, **Teilen → Zum Home-Bildschirm**, dann die App über das neue Symbol öffnen.
 Zeigt sie dort keine Einladung an, auf „Ich habe einen Einladungscode“ tippen und den Code eingeben.
-Beim Beitreten sucht sich jede Person ihren Platz aus. Name und Bild aus dem Profil gelten dann überall.
+Stehen schon Namen am Tisch, sucht sich jede Person beim Beitreten ihren aus. Name und Bild aus dem Profil gelten dann überall.
 
 ## Wie sicher ist das Log?
 

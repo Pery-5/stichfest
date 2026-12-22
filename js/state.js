@@ -62,6 +62,9 @@ export function reduce(events) {
       const o = st.players.get(str(p.id, 24));
       st.info.set(e.id, { old: o && { ...o } });
       upsert(p, e.d);
+      // sit: setzt sich gleich an diesen Tisch. Eigener Eintrag je Person, damit sich zwei Leute nicht gegenseitig überschreiben.
+      const s = sessions.get(p.sit), id = str(p.id, 24);
+      if (s && st.players.has(id) && !s.lineup.includes(id)) s.lineup = [...s.lineup, id];
     } else if (e.t === "cfg") {
       st.info.set(e.id, { cfg: st.cfg, name: st.name });
       if (p.cfg) st.cfg = cleanCfg({ ...st.cfg, ...obj(p.cfg) });

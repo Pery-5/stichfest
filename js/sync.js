@@ -62,6 +62,11 @@ export class Store {
     this.flush(code);
     return e;
   }
+  /** Legt einen Eintrag nur auf dem Server ab, ohne ihn hier zu speichern (Briefkasten für Vorschläge). */
+  async post(code, t, p) {
+    const me = this.me(), res = await fetch(this.url(`/tables/${code}/log/${eventId()}.json`), { method: "PUT", body: JSON.stringify({ t, at: Date.now(), n: me.name || "Jemand", d: me.dev, p: JSON.stringify(p), ts: { ".sv": "timestamp" } }) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+  }
   pending(code) { return [...this.events(code).values()].filter((e) => !e.ts && !e.bad); }
 
   merge(code, map) {

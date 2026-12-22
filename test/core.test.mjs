@@ -185,3 +185,11 @@ test("Rückblick andere Spiele: beste und knappste Partie, reine Siege ohne Punk
   const l = mk("low", [[[50, 48, 10], ["c"]], [[20, 70, 30], ["a"]]]);
   assert.deepEqual([l.best.ids, l.best.v, l.knapp.ids, l.knapp.n], [["c"], 10, ["a"], 10]);
 });
+
+test("Wer beitritt, setzt sich selbst an den Tisch, auch wenn zwei gleichzeitig kommen", () => {
+  const c = ev("create", { game: "doko", cfg, players: [{ id: "a", name: "Anna", u: "ua" }] }), s = ev("session", { lineup: ["a"] });
+  const b = ev("player", { id: "b", name: "Papa", u: "ub", sit: s.id }), d = ev("player", { id: "d", name: "Mama", u: "ud", sit: s.id });
+  assert.deepEqual(currentSession(reduce([c, s, b, d])).lineup, ["a", "b", "d"]);
+  // noch mal gesetzt oder an einen Tisch, den es nicht gibt: ändert nichts
+  assert.deepEqual(currentSession(reduce([c, s, b, ev("player", { id: "b", name: "Papa", sit: s.id }), ev("player", { id: "x", name: "X", sit: "weg" }), ev("player", { id: "y", sit: s.id })])).lineup, ["a", "b"]);
+});

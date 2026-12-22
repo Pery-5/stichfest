@@ -1,0 +1,18 @@
+name: Spielvorschläge an ntfy
+on:
+  schedule:
+    - cron: "3-59/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [werkzeug/vorschlaege.mjs, .github/workflows/vorschlaege.yml, config.js]
+permissions:
+  contents: read
+concurrency: vorschlaege
+jobs:
+  schicken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node werkzeug/vorschlaege.mjs

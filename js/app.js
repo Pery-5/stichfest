@@ -142,7 +142,7 @@ function describe(e, st) {
     case "join": return { what: "ist beigetreten" };
     case "player": {
       const old = st.info.get(e.id)?.old;
-      if (!old) return { what: `hat ${p.name} dazugeholt` };
+      if (!old) return { what: p.u && p.name === e.n ? "spielt jetzt mit" : `hat ${p.name} dazugeholt` };
       if (p.u && p.u !== old.u) return { what: old.name === p.name ? `spielt hier als ${old.name}` : `spielt hier als ${old.name} und heißt jetzt ${p.name}` };
       const out = [];
       if (old.name !== p.name) out.push(`hat ${old.name} in ${p.name} umbenannt`);
@@ -230,22 +230,13 @@ const modePick = (m, title) => `<div class="choices">${MODES.filter((x) => x.id 
 const installSteps = () => `<ol class="how"><li>In Safari auf <b>Teilen</b> tippen, das Kästchen mit dem Pfeil. Bei neueren iPhones steckt es hinter den drei Punkten.</li><li><b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>.</li><li>Die App ab jetzt über das neue Symbol öffnen.</li></ol>`;
 
 // ---------- Neue Spielrunde, Schritt für Schritt ----------
-const STEPS = { doko: ["game", "people", "rules"], own: ["game", "title", "people", "finish"], known: ["game", "people", "finish"] };
+const STEPS = { doko: ["game", "rules"], own: ["game", "title", "finish"], known: ["game", "finish"] };
 const newSteps = {
   game: () => { const d = cover("doko"); return `<h1>Was spielt ihr?</h1><div class="boxes">
       ${B("f-game", "doko", `${d.html}<span class="in"><span class="t">Doppelkopf</span><span class="s">Mit Regeln, Solo und Bockrunde</span></span>`, "box", `style="--bg:${d.bg}"`)}</div>
       <div class="boxes grid">${GAMES.map((g) => { const c = cover(g.id); return B("f-game", g.id, `${c.html}<span class="in"><span class="t">${esc(g.title)}</span></span>`, "box small", `style="--bg:${c.bg}"`); }).join("")}</div>
       ${B("f-game", "own", icon("i-plus") + "Ein anderes Spiel", "btn2 wide")}`; },
   title: (f) => `<h1>Wie heißt das Spiel?</h1><form data-f="title"><div class="panel"><label for="f-title">Name des Spiels</label><input type="text" id="f-title" maxlength="40" value="${esc(f.title)}" autocomplete="off" enterkeyhint="next"></div><button class="btn">Weiter</button></form>`,
-  people: (f) => {
-    const min = f.game === "doko" ? 4 : 2, need = min - f.players.length, have = new Set(f.players.map((p) => p.name.toLowerCase()));
-    const known = recent().filter((p) => !have.has(p.name.toLowerCase())).slice(0, 8);
-    return `<h1>Wer spielt mit?</h1><p class="lead">${f.game === "doko" ? "Am besten in Sitzreihenfolge, dann weiß die App, wer gibt." : "Später könnt ihr jederzeit Leute dazuholen."}</p>
-      <div class="panel seats">${f.players.map((p, i) => `<div class="seat" data-flip="${esc(p.name)}"><span class="no">${i + 1}</span>${ava({ ...p, slot: i })}<b>${esc(p.name)}</b>${B("f-del", i, icon("i-x"), "round", `aria-label="${esc(p.name)} entfernen"`)}</div>`).join("")}
-        ${nameForm("player", "f-player", "Name eingeben", "Dazu")}</div>
-      ${known.length ? `<h2>Schon mal dabei</h2><div class="chips">${known.map((p) => B("f-known", p.name, ava(p) + esc(p.name), "chip")).join("")}</div>` : ""}
-      ${B("f-next", null, need > 0 ? `Noch ${need} ${need === 1 ? "Person" : "Leute"}` : "Weiter", "btn", need > 0 ? "disabled" : "")}`;
-  },
   rules: (f) => `<h1>Welche Regeln gelten?</h1><div class="choices">${Object.entries(PRESETS).map(([k, p]) => B("f-preset", k, `<span class="g"><b>${esc(p.name)}</b><small>${esc(p.hint)}</small></span><i class="dot"></i>`, "choice", `aria-pressed="${f.preset === k}"`)).join("")}</div>
       ${B("f-more", null, `${icon(f.more ? "i-up" : "i-down")}${f.more ? "Einzelheiten ausblenden" : "Regeln einzeln einstellen"}`, "link light")}${f.more ? rulesEditor(f.cfg) : ""}${finishName(f, "Zum Beispiel Freitagsrunde")}`,
   finish: (f) => `<h1>Wer liegt vorne?</h1><p class="lead">So wird die Tabelle sortiert.</p>${modePick(f.cfg.mode, f.title)}${finishName(f, f.title)}`,
@@ -272,12 +263,37 @@ function lexHits() {
   }).join("");
 }
 
+// ---------- Warteraum: solange noch nichts gespielt ist ----------
+const LEAST = (st) => (st.game === "doko" ? 4 : 2), MOST = (st) => (st.game === "doko" ? 8 : 24);
+const waiting = (st) => !st.games.length && st.sessions.length === 1;
+const inviteUrl = (code) => `${location.origin}${location.pathname}#T-${code}`;
+/** Setzt jemanden ohne eigenes Handy an den Tisch. */
+function seat(p) {
+  const st = state(), s = currentSession(st);
+  if (s.lineup.length >= MOST(st)) return toast(`Mehr als ${MOST(st)} Leute passen nicht an den Tisch.`);
+  add("player", { id: shortId(), name: p.name, ...(p.av ? { av: p.av } : {}), sit: s.id }); render();
+}
+function lobby(st, s) {
+  const doko = st.game === "doko", n = s.lineup.length, need = LEAST(st) - n, free = doko ? Math.max(0, need) : n < 6 ? 1 : 0, dealer = doko && need <= 0 ? nextDealer(st, s) : null, net = !!store.dbUrl;
+  const have = new Set([...st.players.values()].map((p) => p.name.toLowerCase())), known = recent().filter((p) => !have.has(p.name.toLowerCase())).slice(0, 8);
+  const hint = need > 0 && doko ? `Noch ${need === 1 ? "ein Platz" : `${need} Plätze`} frei. ` : "";
+  const byHand = `<div class="panel hand"><h3>${net ? "Jemand ohne Handy dabei?" : "Wer ist dabei?"}</h3>${nameForm("seat", "l-name", "Name eingeben", "Dazu")}${known.length ? `<div class="chips">${known.map((p) => B("l-known", p.name, ava(p) + esc(p.name), "chip")).join("")}</div>` : ""}</div>`;
+  const invite = net ? `${B("inv-share", inviteUrl(V.code), need > 0 ? icon("i-share") + "Link verschicken" : "Link schicken", need > 0 ? "btn" : "btn2 wide")}${B("invite", null, "QR-Code zeigen", "btn2 wide")}` : B("invite", null, icon("i-invite") + "Leute einladen", "btn2 wide");
+  return `<section class="felt lobby"><div class="sech"><h2>Wer spielt mit?</h2>${n > 1 ? B("session", "edit", "Ändern", "btn3") : ""}</div>
+      <div class="tisch">${s.lineup.map((id) => `<div data-flip="${esc(id)}">${ava(P(st, id), "l")}${id === dealer ? '<span class="tag gold">gibt</span>' : ""}<b>${esc(who(st, id))}</b></div>`).join("")}${'<div class="frei"><span class="av l" aria-hidden="true"></span><b>frei</b></div>'.repeat(free)}</div>
+      <p class="sub">${need > 0 ? hint + (net ? "Wer dem Link folgt, sitzt automatisch hier." : "") : doko ? "Alle da! Über „Ändern“ stellt ihr ein, wer nach wem gibt." : "Ihr könnt loslegen. Später dürfen noch mehr dazukommen."}</p>
+      ${doko || n < 2 ? "" : B("losen", null, icon("i-dice") + "Wer fängt an?", "btn3 mid")}</section>
+    ${need > 0 ? "" : B("entry", null, doko ? "Erstes Spiel eintragen" : "Erste Partie eintragen", "btn")}
+    ${net ? (need > 0 ? invite + byHand : `<div class="duo">${invite}</div>${byHand}`) : byHand + invite}`;
+}
+
 // ---------- Reiter einer Spielrunde ----------
 const rangeGames = (st) => (V.range === "now" ? currentSession(st)?.games || [] : st.games);
 const rangeSeg = (st) => (st.sessions.length > 1 ? seg("range", V.range, [["all", "Gesamt"], ["now", "Dieser Abend"]], "dark") : "");
 const tabs = {
   stand(st) {
     const s = currentSession(st), games = rangeGames(st), doko = st.game === "doko";
+    if (waiting(st)) return lobby(st, s);
     const last = s?.games.at(-1)?.e.at || s?.at || 0, old = s && s.games.length && Date.now() - last > 8 * 36e5;
     const open = new Map(pflichtOpen(st).map((o) => [o.id, o.left])), dealer = doko ? nextDealer(st, s) : null;
     const rows = standings(st, games, V.metric).filter((r) => r.games || V.range === "all");
@@ -331,7 +347,7 @@ const tabs = {
 // ---------- Eintragen ----------
 function newDraft(st, g) {
   const s = g ? g.sess : currentSession(st);
-  const base = { s: s.id, base: s.games.at(-1)?.id || null, known: s.games.map((x) => x.id), note: g?.note || "", replaces: g?.id || null };
+  const base = { s: s.id, lu: s.lineup.join(), base: s.games.at(-1)?.id || null, known: s.games.map((x) => x.id), note: g?.note || "", replaces: g?.id || null };
   if (st.game === "doko") {
     if (g) return { ...base, tn: g.tn || 4, dealer: g.dealer, active: [...g.active], kind: g.kind, solo: g.solo || null, re: [...g.re], winner: g.winner, low: g.low || 0, ansage: { re: 0, kontra: 0, ...g.ansage }, sp: structuredClone(g.sp || {}), extra: g.extra || 0, direct: !!g.direct, value: g.value0 ?? 1, bock: !!g.bock, trigSet: Object.fromEntries((g.trig || []).map((t) => [t, true])) };
     const dealer = nextDealer(st, s);
@@ -463,25 +479,25 @@ function saveEntry(force) {
 // ---------- Fenster ----------
 function sessionSheet(mode) {
   const st = state(), s = currentSession(st);
-  V.sess = { mode, pick: [...(s?.lineup || st.players.keys())], added: [] };
+  V.sess = { mode, pick: [...(s?.lineup || st.players.keys())], was: s?.lineup || [], added: [] };
   drawSession();
 }
 function drawSession() {
   const st = state(), S = V.sess, all = [...st.players.values(), ...S.added.map((p, i) => ({ ...p, slot: st.players.size + i }))];
-  const min = st.game === "doko" ? 4 : 2, max = st.game === "doko" ? 8 : 24, n = S.pick.length;
+  const min = waiting(st) ? 1 : LEAST(st), max = MOST(st), n = S.pick.length;
   openSheet(S.mode === "new" ? "Neuer Abend" : "Wer sitzt am Tisch?", `<p class="sub">${st.game === "doko" ? "Die Zahlen zeigen, wer nacheinander gibt." : S.mode === "new" ? "Die Punkte laufen einfach weiter." : "Antippen zum Dazuholen oder Aussetzen."}</p>
     <div class="folk three">${all.map((p) => { const i = S.pick.indexOf(p.id); return B("s-pick", p.id, `${ava(p, "l")}<b>${esc(p.name)}</b>${i >= 0 ? `<span class="no">${i + 1}</span>` : ""}`, "", `aria-pressed="${i >= 0}"`); }).join("")}</div>
     ${nameForm("s-add", "s-name", "Jemand Neues", "Dazu")}
     ${B("s-save", null, n < min ? `Noch ${min - n} ${min - n === 1 ? "Person" : "Leute"}` : n > max ? `Höchstens ${max} Leute` : S.mode === "new" ? "Abend starten" : "Fertig", "btn", n >= min && n <= max ? "" : "disabled")}`);
 }
 const wishSheet = () => openSheet("Ein Spiel vorschlagen", `<p>Mitzählen geht schon mit jedem Spiel. Schlag hier eins vor, für das die App auch die Regeln kennen soll, so wie beim Doppelkopf.</p>
-    <form data-f="wish"><label for="w-game">Welches Spiel?</label><input type="text" id="w-game" maxlength="60" required autocomplete="off"><label for="w-text">Was soll die App dabei können?</label><textarea id="w-text" maxlength="600"></textarea><button class="btn">Abschicken</button></form><p class="sub">Geht mit deinem Namen über den Dienst ntfy.sh raus.</p>`);
+    <form data-f="wish"><label for="w-game">Welches Spiel?</label><input type="text" id="w-game" maxlength="60" required autocomplete="off"><label for="w-text">Was soll die App dabei können?</label><textarea id="w-text" maxlength="600"></textarea><button class="btn">Abschicken</button></form><p class="sub">Geht mit deinem Namen über den Dienst ntfy.sh raus und kommt nach ein paar Minuten an.</p>`);
 function inviteSheet() {
   const code = V.code;
   if (!store.dbUrl) return openSheet("Leute einladen", PREVIEW
     ? "<p>Das hier ist die Vorschau, sie speichert nur auf deinem Gerät.</p><p>In der fertigen App stehen hier ein Link und ein QR-Code. Wer damit beitritt, sieht dieselbe Tabelle und kann selbst eintragen.</p>"
     : "<p>Der gemeinsame Speicher ist noch nicht eingerichtet. Bis dahin bleibt alles nur auf diesem Handy.</p><p>Wie das geht, steht in der Anleitung (README). Danach werden deine Spielrunden von selbst hochgeladen.</p>");
-  const url = `${location.origin}${location.pathname}#T-${code}`, qr = qrcode(0, "M"); qr.addData(url); qr.make();
+  const url = inviteUrl(code), qr = qrcode(0, "M"); qr.addData(url); qr.make();
   openSheet("Leute einladen", `<div class="qr" role="img" aria-label="QR-Code zum Beitreten">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>${B("inv-share", url, icon("i-share") + "Link verschicken", "btn")}
     <p class="sub" style="text-align:center;margin-top:18px">Oder diesen Code eintippen:</p><div class="code">${showCode(code)}</div>${B("inv-copy", code, "Code kopieren", "btn2 wide")}<p class="sub">Wer den Code hat, kann eintragen. Gebt ihn nur Leuten, denen ihr vertraut.</p>`);
 }
@@ -579,6 +595,7 @@ async function join(code) {
   go("table", code);
   const st = state(code), free = [...st.players.values()].filter((p) => !p.u);
   if ([...st.players.values()].some((p) => p.u === me.id)) return toast("Willkommen zurück!");
+  if (waiting(st) && !free.length && currentSession(st).lineup.length < MOST(st)) return A.claim("");
   const same = free.find((p) => p.name.toLowerCase() === me.name.toLowerCase());
   openSheet("Wer bist du hier?", `<p class="sub">Dann steht dein Bild an der richtigen Stelle.</p><div class="folk three">${[...(same ? [same] : []), ...free.filter((p) => p !== same)].map((p) => B("claim", p.id, `${ava(p, "l")}<b>${esc(p.name)}</b>`)).join("")}</div>${B("claim", "", "Ich bin neu dabei", free.length ? "btn2 wide" : "btn")}${B("close", null, "Ich schaue nur zu", "link")}`);
 }
@@ -633,17 +650,18 @@ const A = {
   av: (v) => setAv(v || null),
   "av-photo": () => file.click(),
   "crop-ok": () => { const u = takeCrop(); crop = null; if (!V.pers) closeSheet(); if (u) setAv(u); },
-  claim: (id) => { const pid = id || shortId(); add("player", { id: pid, name: me.name, av: me.av, u: me.id }); closeSheet(); render(); toast(`Hallo ${me.name}!`); },
+  claim: (id) => {
+    const st = state(), s = currentSession(st), da = s?.lineup.includes(id), sit = !da && waiting(st) && s.lineup.length < MOST(st);
+    add("player", { id: id || shortId(), name: me.name, av: me.av, u: me.id, ...(sit ? { sit: s.id } : {}) }); closeSheet(); render();
+    da || sit ? toast(`Hallo ${me.name}! Du sitzt mit am Tisch.`) : toast(`Hallo ${me.name}! Zum Mitspielen tippe unten bei „am Tisch“ auf „Ändern“.`, 5000);
+  },
   "p-edit": (id) => { const p = P(state(), id); V.pers = { id, name: p.name, av: p.av }; editPerson(); },
   info: (id) => { const r = rule(id); if (!r) return; const on = V.code && r.sw && V.screen !== "rules" && state().game === "doko" ? state().cfg.on.includes(id) : null; openSheet(r.name, `<div class="lex">${card(r.card)}<div><p>${esc(r.text)}</p>${on == null ? "" : `<span class="tag ${on ? "gold" : "line"}">${on ? "gilt bei euch" : "gilt bei euch nicht"}</span>`}</div></div>`); },
 
-  new: () => { V.form = { game: "doko", steps: STEPS.doko, title: "", name: "", players: [{ name: me.name, av: me.av, u: me.id }], preset: "familie", more: false, cfg: { ...structuredClone(PRESETS.familie.cfg), mode: "wins" } }; V.step = 0; V.acc = null; go("new"); },
+  new: () => { V.form = { game: "doko", steps: STEPS.doko, title: "", name: "", preset: "familie", more: false, cfg: { ...structuredClone(PRESETS.familie.cfg), mode: "wins" } }; V.step = 0; V.acc = null; go("new"); },
   "f-back": () => (V.step ? step(V.step - 1) : A.home()),
-  "f-next": () => step(V.step + 1),
   "f-game": (g) => { const f = F(), k = GAMES.find((x) => x.id === g); f.game = g === "doko" ? "doko" : "custom"; f.steps = g === "doko" ? STEPS.doko : k ? STEPS.known : STEPS.own; f.title = k ? k.title : g === "own" ? (GAMES.some((x) => x.title === f.title) ? "" : f.title) : ""; if (k) f.cfg.mode = k.mode; step(1); },
   "f-mode": (m) => { F().cfg.mode = m; render(); },
-  "f-del": (i) => { F().players.splice(+i, 1); render(); },
-  "f-known": (n) => { const p = recent().find((x) => x.name === n); if (p) F().players.push(p); render(); },
   "f-preset": (k) => { F().preset = k; F().cfg = { ...structuredClone(PRESETS[k].cfg), mode: F().cfg.mode }; render(); },
   "f-more": () => { F().more = !F().more; render(); },
   acc: (id) => { V.acc = V.acc === id ? null : id; render(); },
@@ -654,14 +672,12 @@ const A = {
   "f-rule": (id) => { const c = F().cfg; c.on = c.on.includes(id) ? c.on.filter((x) => x !== id) : [...c.on, id]; render(); },
   "f-save": () => {
     const f = F(), code = newCode(), title = f.game === "doko" ? "Doppelkopf" : f.title.trim();
-    if (f.game === "doko" && f.players.length > 8) return toast("An einen Doppelkopf-Tisch passen höchstens 8. Den Rest könnt ihr später dazuholen.", 5000);
-    const players = f.players.map((p) => ({ id: shortId(), name: p.name, ...(p.av ? { av: p.av } : {}), ...(p.u ? { u: p.u } : {}) }));
-    // Fotos einzeln eintragen, damit der erste Eintrag klein genug für den Server bleibt
-    const pics = players.filter((p) => p.av?.startsWith("data:"));
+    // Ein Foto kommt einzeln hinterher, damit der erste Eintrag klein genug für den Server bleibt
+    const p = { id: shortId(), name: me.name, u: me.id }, foto = me.av?.startsWith("data:");
     store.remember(code);
-    add("create", { game: f.game, name: f.name.trim() || title, title, cfg: f.cfg, players: players.map((p) => (pics.includes(p) ? { id: p.id, name: p.name, ...(p.u ? { u: p.u } : {}) } : p)) }, code);
-    for (const p of pics) add("player", p, code);
-    add("session", { date: today(), lineup: players.map((p) => p.id) }, code);
+    add("create", { game: f.game, name: f.name.trim() || title, title, cfg: f.cfg, players: [me.av && !foto ? { ...p, av: me.av } : p] }, code);
+    if (foto) add("player", { ...p, av: me.av }, code);
+    add("session", { date: today(), lineup: [p.id] }, code);
     V.form = null; A.open(code);
   },
   rules: () => { const st = state(); V.form = { game: st.game, name: st.name, cfg: structuredClone(st.cfg) }; V.acc = null; go("rules"); },
@@ -678,10 +694,14 @@ const A = {
     const S = V.sess, st = state(), s = currentSession(st);
     for (const p of S.added) if (S.pick.includes(p.id)) add("player", p);
     if (S.mode === "new" || !s) { add("session", { date: today(), lineup: S.pick }); V.range = "all"; toast("Viel Spaß heute Abend!"); }
-    else if (S.pick.join() !== s.lineup.join()) add("lineup", { s: s.id, lineup: S.pick });
+    else {
+      S.pick.push(...s.lineup.filter((id) => !S.was.includes(id) && !S.pick.includes(id))); // wer sich inzwischen selbst dazugesetzt hat
+      if (S.pick.join() !== s.lineup.join()) add("lineup", { s: s.id, lineup: S.pick });
+    }
     closeSheet(); V.tab = "stand"; render();
   },
-  "inv-share": (url) => share({ title: "Stichfest", text: `Spiel mit in „${state().name}“:`, url }, "Link kopiert"),
+  "l-known": (n) => { const p = recent().find((x) => x.name === n); if (p) seat(p); },
+  "inv-share": (url) => store.pending(V.code).some((e) => e.t === "create") ? toast("Die Runde ist noch nicht hochgeladen, der Link ginge ins Leere. Hast du Netz?", 5000) : share({ title: "Stichfest", text: `Spiel mit in „${state().name}“:`, url }, "Link kopiert"),
   "inv-copy": (c) => copy(showCode(c), "Code kopiert"),
   leave: () => openSheet("Von diesem Handy entfernen?", `<p>${store.dbUrl ? `Für alle anderen bleibt die Spielrunde bestehen. Mit dem Code kommst du jederzeit zurück:</p><div class="code">${showCode(V.code)}</div>` : "Diese Spielrunde gibt es nur auf diesem Handy. Danach ist sie weg.</p>"}${B("leave-yes", null, "Entfernen", "btn")}${B("close", null, "Behalten", "btn2 wide")}`),
   "leave-yes": () => { if (store.dbUrl && store.pending(V.code).length) return toast("Es sind noch Einträge nicht hochgeladen. Warte, bis du wieder Netz hast.", 5000); const c = V.code; closeSheet(); go("home", null, "back"); store.forget(c); cache.delete(c); disk.del("draft." + c); disk.del("seen." + c); render(); },
@@ -691,8 +711,12 @@ const A = {
 
   entry: () => {
     const st = state(), s = currentSession(st), old = disk.get("draft." + V.code, null);
-    if (st.game === "doko" && (s?.lineup.length || 0) < 4) { toast("Zum Doppelkopf braucht ihr vier Leute."); return sessionSheet("edit"); }
-    V.draft = old && !old.replaces && old.s === s.id && old.base === (s.games.at(-1)?.id || null) ? old : newDraft(st);
+    if ((s?.lineup.length || 0) < LEAST(st)) {
+      toast(st.game === "doko" ? "Zum Doppelkopf braucht ihr vier Leute." : "Dafür braucht ihr mindestens zwei Leute.");
+      if (!waiting(st)) return sessionSheet("edit");
+      V.tab = "stand"; render(); return scrollTo(0, 0);
+    }
+    V.draft = old && !old.replaces && old.s === s.id && old.base === (s.games.at(-1)?.id || null) && old.lu === s.lineup.join() ? old : newDraft(st);
     V.step = 0; go("entry", V.code, "up");
   },
   edit: (id) => { const st = state(), g = st.games.find((x) => x.id === id); if (sheet.open) sheet.close(); V.draft = newDraft(st, g); V.step = 0; go("entry", V.code, "up"); },
@@ -721,7 +745,7 @@ const taken = (list, v) => list.some((p) => p.name.toLowerCase() === v.toLowerCa
 const forms = {
   profil: () => { const v = $("#p-me").value.trim(); if (!v) { $("#p-me").focus(); return toast("Wie heißt du?"); } const old = me.name; me = { ...me, name: v, av: V.prof.av }; disk.set("me", me); spreadProfile(old); if (V.join && !old) { go("join"); return join(V.join); } go("home"); toast("Gespeichert"); },
   title: () => { const v = $("#f-title").value.trim(); if (!v) return toast("Wie heißt das Spiel?"); F().title = v; step(V.step + 1); },
-  player: () => { const v = $("#f-player").value.trim(); if (!v) return; if (taken(F().players, v)) return toast(`${v} ist schon dabei.`); F().players.push(recent().find((p) => p.name.toLowerCase() === v.toLowerCase()) || { name: v }); $("#f-player").value = ""; render(); $("#f-player").focus(); },
+  seat: () => { const v = $("#l-name").value.trim(); if (!v) return; if (taken([...state().players.values()], v)) return toast(`${v} ist schon dabei.`); $("#l-name").value = ""; seat(recent().find((p) => p.name.toLowerCase() === v.toLowerCase()) || { name: v }); $("#l-name")?.focus(); },
   "s-add": () => { const v = $("#s-name").value.trim(), S = V.sess; if (!v) return; const has = [...state().players.values(), ...S.added].find((p) => p.name.toLowerCase() === v.toLowerCase()); if (has) { if (!S.pick.includes(has.id)) S.pick.push(has.id); } else { const p = { id: shortId(), name: v }; S.added.push(p); S.pick.push(p.id); } drawSession(); },
   "p-name": () => { const p = V.pers, old = P(state(), p.id), v = $("#p-name").value.trim() || p.name; if (v !== old.name || p.av !== old.av) add("player", { id: p.id, name: v, av: p.av }); V.pers = null; closeSheet(); render(); },
   code: () => { const c = parseCode($("#j-code").value); c ? join(c) : toast("Der Code hat 12 Zeichen. Schau noch mal genau hin."); },
@@ -729,10 +753,10 @@ const forms = {
     const b = $("button", f), game = $("#w-game").value.trim(), text = $("#w-text").value.trim();
     if (!game) return;
     if (PREVIEW) return toast("Verschicken geht erst in der fertigen App, nicht in der Vorschau.", 4500);
+    if (!store.dbUrl) return toast("Dafür muss erst der gemeinsame Speicher eingerichtet sein.", 4500);
     b.disabled = true; b.textContent = "Wird verschickt …";
     try {
-      const r = await fetch(CONFIG.ntfyServer, { method: "POST", body: JSON.stringify({ topic: CONFIG.ntfyTopic, title: `Spielvorschlag: ${game}`, message: `${text || "Ohne weitere Wünsche"}\n\nVon ${me.name || "jemandem"}`, tags: ["game_die"] }) });
-      if (!r.ok) throw 0;
+      await store.post(CONFIG.wishCode, "wish", { game, text });
       closeSheet(); toast("Danke! Dein Vorschlag ist raus.");
     } catch { b.disabled = false; b.textContent = "Noch mal versuchen"; toast("Das Verschicken hat nicht geklappt. Hast du Netz?", 4500); }
   },
@@ -742,12 +766,13 @@ const forms = {
 let enterT;
 function render(dir) {
   const el = document.activeElement, back = el && root.contains(el) ? (el.id ? "#" + CSS.escape(el.id) : el.dataset.a ? `[data-a="${el.dataset.a}"]${el.dataset.v ? `[data-v="${CSS.escape(el.dataset.v)}"]` : ""}` : null) : null;
-  const before = dir ? null : snapshot(root);
+  const before = dir ? null : snapshot(root), typed = dir ? "" : $("#l-name", root)?.value;
   const f = V.form, inRound = ["table", "entry", "rules", "lexikon"].includes(V.screen);
   setWelt(inRound ? kind(state()) : V.screen === "new" && V.step ? (f.game === "doko" ? "doko" : kindOf(f.title)) : "", V.screen === "table" && V.tab === "stand" && state().games.length);
   root.innerHTML = `<div class="scr is-${V.screen}">${screens[V.screen]()}</div>`;
   if (dir && dir !== "none") { root.dataset.dir = dir; clearTimeout(enterT); enterT = setTimeout(() => delete root.dataset.dir, 1100); }
   else delete root.dataset.dir;
+  if (typed && $("#l-name", root)) $("#l-name", root).value = typed;
   if (back) $(back, root)?.focus({ preventScroll: true });
   if (before) flip(root, before); else if (dir !== "none") countUp(root);
   const box = $("#chart");
